@@ -5,6 +5,20 @@
   ...
 }: let
   hytale = pkgs.callPackage ../pkgs/hytale {inherit pkgs;};
+  # WINEFSYNC=0: with fsync, winetricks' early wine calls randomly return empty and it aborts.
+  # Steam finds proton-ge-bin through its own wrapper; protontricks only sees this variable.
+  protontricks = pkgs.symlinkJoin {
+    name = "protontricks";
+    paths = [pkgs.protontricks];
+    nativeBuildInputs = [pkgs.makeWrapper];
+    postBuild = ''
+      for bin in protontricks protontricks-launch; do
+        wrapProgram $out/bin/$bin \
+          --set WINEFSYNC 0 \
+          --prefix STEAM_EXTRA_COMPAT_TOOLS_PATHS : ${pkgs.proton-ge-bin.steamcompattool}
+      done
+    '';
+  };
 in {
   imports = [
     ./apps/firefox
@@ -18,6 +32,17 @@ in {
     username = "cameron";
     homeDirectory = "/home/cameron";
     stateVersion = "25.05";
+
+    # Steam's FHS sandbox ignores Plasma's cursor setting; this exports
+    # XCURSOR_THEME/SIZE and ~/.icons/default so X11 apps match KDE.
+    pointerCursor = {
+      enable = true;
+      name = "breeze_cursors";
+      package = pkgs.kdePackages.breeze;
+      size = 24;
+      x11.enable = true;
+      gtk.enable = true;
+    };
 
     sessionVariables = {
       STEAM_EXTRA_COMPAT_TOOLS_PATHS = "${config.home.homeDirectory}/.steam/root/compatibilitytools.d";
@@ -49,6 +74,9 @@ in {
 
       # Communication
       discord
+
+      # Photography
+      rapidraw
 
       # Gaming
       heroic
@@ -89,12 +117,17 @@ in {
   programs.ghostty = {
     enable = true;
     settings = {
+      # io_uring's idle wait on the pty counts as iowait, which falsely reports
+      # high IO pressure (T3 Code shows "Machine overloaded").
+      async-backend = "epoll";
       background-opacity = 0.9;
       font-family = [
         "Berkeley Mono"
         "FiraCode Nerd Font Mono"
       ];
       theme = "Monokai Pro";
+      # keyd sends Super+V as Shift+Insert, which Ghostty otherwise pastes from the primary selection.
+      keybind = ["shift+insert=paste_from_clipboard"];
     };
   };
 

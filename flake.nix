@@ -19,7 +19,7 @@
     };
 
     plasmazones = {
-      url = "github:fuddlesworth/PlasmaZones";
+      url = "github:phosphor-works/PlasmaZones";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -41,15 +41,35 @@
     system = "x86_64-linux";
   in {
     overlays.default = final: prev: {
-      codex = prev.codex.overrideAttrs (old: {
-        buildInputs = (old.buildInputs or []) ++ [final.aws-lc final.zstd final.sqlite final.oniguruma];
-      });
       openlogi = final.callPackage ./pkgs/openlogi {
         upstream = inputs.openlogi.packages.${final.stdenv.hostPlatform.system}.openlogi.overrideAttrs (old: {
           buildInputs = (old.buildInputs or []) ++ [final.zstd];
+          # The NixOS module owns autostart. The agent's own `systemctl --user enable`
+          # links ~/.config to a store path that GC later deletes, masking the unit.
+          postPatch =
+            (old.postPatch or "")
+            + ''
+              substituteInPlace crates/openlogi-agent/src/autostart.rs \
+                --replace-fail "linux::reconcile(enabled);" "let _ = enabled;"
+            '';
         });
       };
       t3code-nightly = final.callPackage ./pkgs/t3code-nightly {};
+      # nixpkgs ships 1.6.7; drop this once it catches up to 1.7.0.
+      rapidraw = prev.rapidraw.overrideAttrs (finalAttrs: old: {
+        version = "1.7.0";
+        src = final.fetchFromGitHub {
+          owner = "CyberTimon";
+          repo = "RapidRAW";
+          tag = "v${finalAttrs.version}";
+          hash = "sha256-VysHU8f67u+eDBDUet4iK2t++MWhZAxrKI6o3x6HjL4=";
+        };
+        cargoHash = "sha256-ZwiVvHEFzpqJ/NfTrhAZn8KEkrfYWFlT71ThQWPL+xk=";
+        npmDeps = final.fetchNpmDeps {
+          inherit (finalAttrs) src;
+          hash = "sha256-MbecY5iU1Swc1gCPsIaiiOJ2/BZx7j5+qSW9tH5tyKs=";
+        };
+      });
     };
 
     nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {

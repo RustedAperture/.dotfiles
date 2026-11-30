@@ -11,12 +11,27 @@
   services = {
     orca.enable = false;
 
+    bootvine.enable = true;
+
     displayManager.cosmic-greeter = {
       enable = true;
     };
     desktopManager.plasma6.enable = true;
 
     libinput.enable = true;
+
+    # Ctrl+Insert / Shift+Insert rather than Ctrl+C / Ctrl+V so Super+C copies
+    # in terminals instead of sending SIGINT.
+    keyd = {
+      enable = true;
+      keyboards.default = {
+        ids = ["*"];
+        settings.meta = {
+          c = "C-insert";
+          v = "S-insert";
+        };
+      };
+    };
 
     flatpak = {
       enable = true;
@@ -82,6 +97,8 @@
         KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{serial}=="*vial:f64c2b3c*", MODE="0660", GROUP="users", TAG+="uaccess", TAG+="udev-acl"
         # Sofle Pico (VIA firmware) access for usevia.app
         KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="4a54", ATTRS{idProduct}=="5350", MODE="0660", GROUP="users", TAG+="uaccess"
+        # Zoom75 Tiga access for the Meletrix web configurator / usevia.app
+        KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1ea7", ATTRS{idProduct}=="cedd", MODE="0660", GROUP="users", TAG+="uaccess"
       '';
     };
 

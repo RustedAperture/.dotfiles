@@ -55,7 +55,8 @@ in {
       };
     };
 
-    kernelPackages = pkgs.linuxPackages_latest;
+    # 7.4 adds amdgpu HDMI 2.1 VRR/ALLM/FRL for the LG TV; return to _latest once 7.4 is stable.
+    kernelPackages = pkgs.linuxPackages_testing;
 
     # Use CPU for VM page table updates (graphics + compute); needs resizable BAR
     kernelParams = ["amdgpu.vm_update_mode=3"];

@@ -1,4 +1,10 @@
-{pkgs, ...}: {
+{pkgs, ...}: let
+  # Steam runs this for "Switch to Desktop". Shutting Steam down ends the
+  # gamescope session, which returns to the login screen (as ChimeraOS does).
+  steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" ''
+    exec steam -shutdown
+  '';
+in {
   programs = {
     appimage = {
       enable = true;
@@ -17,7 +23,10 @@
     gamemode.enable = true;
 
     gamescope = {
-      enable = false;
+      # steam-gamescope (the Big Picture login session) runs `gamescope` from PATH.
+      enable = true;
+      # Vulkan layer that lets games hand HDR frames to gamescope.
+      enableWsi = true;
       capSysNice = false;
     };
 
@@ -48,9 +57,6 @@
         extraProfile = ''
           # Fixes timezones on VRChat
           unset TZ
-          # Allows Monado to be used
-          export PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1
-          export PRESSURE_VESSEL_FILESYSTEMS_RW=$XDG_RUNTIME_DIR/wivrn/comp_ipc
         '';
       };
       remotePlay.openFirewall = true;
@@ -59,18 +65,29 @@
       extraCompatPackages = [
         pkgs.proton-ge-bin
       ];
+      extraPackages = [
+        steamosSessionSelect
+      ];
       gamescopeSession = {
         enable = true;
+        env = {
+          # Show Steam's HDR and VRR toggles in Settings > Display.
+          STEAM_GAMESCOPE_HDR_SUPPORTED = "1";
+          STEAM_GAMESCOPE_VRR_SUPPORTED = "1";
+          # DXVK only offers HDR to D3D games when this is set.
+          DXVK_HDR = "1";
+        };
         steamArgs = [
           "-pipewire-dmabuf"
-          "-tenfoot"
+          "-gamepadui"
         ];
         args = [
+          "--prefer-output HDMI-A-1,DP-1"
           "-r 120"
-          "--expose-wayland"
+          # No --expose-wayland: Firefox and Electron apps would open as Wayland
+          # windows that Steam cannot focus, leaving only a loading spinner.
           "--adaptive-sync"
           "--hdr-enabled"
-          "--rt"
         ];
       };
     };
