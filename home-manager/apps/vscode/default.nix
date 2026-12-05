@@ -32,6 +32,7 @@ in {
           github.copilot
           github.copilot-chat
           esbenp.prettier-vscode
+          ocamllabs.ocaml-platform
         ]
         ++ marketplace-extensions;
 

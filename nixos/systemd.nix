@@ -10,7 +10,8 @@ in {
       enable = true;
       networks = {
         "20-ethernet" = {
-          matchConfig.Name = "enp7s0";
+          # Matched by MAC because the PCI-path name (enp7s0/enp8s0) shifts when PCIe devices change.
+          matchConfig.PermanentMACAddress = "70:85:c2:fd:1a:ae";
           networkConfig = {
             DHCP = "yes";
             IPv6AcceptRA = true;

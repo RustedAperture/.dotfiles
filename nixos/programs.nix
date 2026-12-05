@@ -1,10 +1,14 @@
 {pkgs, ...}: let
-  # Steam runs this for "Switch to Desktop". Shutting Steam down ends the
-  # gamescope session, which returns to the login screen (as ChimeraOS does).
-  steamosSessionSelect = pkgs.writeShellScriptBin "steamos-session-select" ''
+  # Without -steamos3, Steam's "Switch to Desktop" never leaves gamescope, so this is
+  # added as a non-Steam game. Shutting Steam down ends the session, back to the greeter.
+  switchToDesktop = pkgs.writeShellScriptBin "switch-to-desktop" ''
     exec steam -shutdown
   '';
 in {
+  # System-wide rather than Steam's extraPackages: the "Add a Non-Steam Game" file
+  # picker runs outside Steam's sandbox and cannot see its /usr/bin.
+  environment.systemPackages = [switchToDesktop];
+
   programs = {
     appimage = {
       enable = true;
@@ -54,6 +58,8 @@ in {
     steam = {
       enable = true;
       package = pkgs.steam.override {
+        # SteamVR's Desktop view captures the screen through Steam's PipeWire path.
+        extraArgs = "-pipewire";
         extraProfile = ''
           # Fixes timezones on VRChat
           unset TZ
@@ -64,9 +70,6 @@ in {
       localNetworkGameTransfers.openFirewall = true;
       extraCompatPackages = [
         pkgs.proton-ge-bin
-      ];
-      extraPackages = [
-        steamosSessionSelect
       ];
       gamescopeSession = {
         enable = true;
